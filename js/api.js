@@ -102,6 +102,7 @@ export async function fetchAll() {
   if (errors.length) console.warn('[sd-surf] partial data:', errors);
   return {
     fetchedAt: Date.now(),
+    spotIds: SPOTS.map(s => s.id), // cache is only valid for this exact spot list
     marine: marine.value ?? null,
     wind: wind.value ?? null,
     tides: tides.value ? { events: tides.value.events.map(e => ({ ...e, t: +e.t })), curve: tides.value.curve.map(e => ({ ...e, t: +e.t })) } : null,

@@ -3,7 +3,7 @@
 import { fetchAll, parseLocal } from './api.js';
 import { buildSpots } from './model.js';
 import { RATINGS, compass, tideState } from './surf.js';
-import { CACHE_KEY, STALE_AFTER_MIN } from './config.js';
+import { CACHE_KEY, STALE_AFTER_MIN, SPOTS } from './config.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +17,11 @@ let loading = false;
 
 // ---------- cache ----------
 function loadCache() {
-  try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch { return null; }
+  try {
+    const d = JSON.parse(localStorage.getItem(CACHE_KEY));
+    // API arrays are positional, so a cache from a different spot list would mislabel spots.
+    return d?.spotIds?.join() === SPOTS.map(s => s.id).join() ? d : null;
+  } catch { return null; }
 }
 function saveCache(d) {
   try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch { /* storage full or disabled: fine */ }
@@ -90,7 +94,10 @@ function spotCard(s, open) {
     <summary>
       <div class="row1">
         <div><p class="name">${esc(s.name)}</p><p class="area">${esc(s.area)}</p></div>
-        ${r == null ? '' : `<span class="chip" style="background:${ratingColor(r)}">${RATINGS[r]}</span>`}
+        <div class="tags">
+          ${r == null ? '' : `<span class="chip" style="background:${ratingColor(r)}">${RATINGS[r]}</span>`}
+          ${s.cam ? `<a class="cam" href="${esc(s.cam)}" target="_blank" rel="noopener">Cam ↗</a>` : ''}
+        </div>
       </div>
       <div class="row2">${ht}</div>
       <div class="facts">
@@ -128,7 +135,10 @@ function spotCard(s, open) {
         <p><span>Primary</span> ${esc(s.swellLabel(c.primary))}</p>
         <p><span>Secondary</span> ${esc(s.swellLabel(c.secondary))}</p>
       </div>
-      ${s.cam ? `<p class="links"><a href="${esc(s.cam)}" target="_blank" rel="noopener">Camera ↗</a></p>` : ''}
+      ${s.cam ? `<div class="links"><h2>Cameras</h2>
+        <a href="${esc(s.cam)}" target="_blank" rel="noopener">${esc(s.camLabel ?? 'Camera')} ↗</a>
+        ${s.cam2 ? `<a href="${esc(s.cam2)}" target="_blank" rel="noopener">${esc(s.cam2Label ?? 'Camera 2')} ↗</a>` : ''}
+      </div>` : ''}
     </div>
   </details>`;
 }
