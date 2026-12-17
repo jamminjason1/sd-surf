@@ -1,0 +1,81 @@
+// Run with: node --test tests/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { angleDiff, compass, exposure, estimateSurf, heightRange, windType, rate, tideState } from '../js/surf.js';
+import { parseLocal } from '../js/api.js';
+
+const blacks = { faces: 265, boost: 1.3 };
+const pb = { faces: 255, boost: 1 };
+
+test('angleDiff wraps around north', () => {
+  assert.equal(angleDiff(350, 10), 20);
+  assert.equal(angleDiff(10, 350), 20);
+  assert.equal(angleDiff(0, 180), 180);
+});
+
+test('compass labels', () => {
+  assert.equal(compass(0), 'N');
+  assert.equal(compass(205), 'SSW');
+  assert.equal(compass(359), 'N');
+  assert.equal(compass(null), '—');
+});
+
+test('swell from behind the coast is blocked', () => {
+  assert.equal(exposure(80, 255), 0.05);   // east swell can't reach a west-facing beach
+  assert.equal(exposure(255, 255), 1);
+});
+
+test('long-period head-on swell reads bigger than short-period', () => {
+  const longP = estimateSurf([{ h: 3, t: 15, dir: 260 }], pb);
+  const shortP = estimateSurf([{ h: 3, t: 7, dir: 260 }], pb);
+  assert.ok(longP > shortP);
+});
+
+test("Black's canyon boost", () => {
+  const s = [{ h: 3, t: 14, dir: 265 }];
+  assert.ok(estimateSurf(s, blacks) > estimateSurf(s, pb));
+});
+
+test('two swells combine by energy, not addition', () => {
+  const a = estimateSurf([{ h: 2, t: 10, dir: 255 }], pb);
+  const both = estimateSurf([{ h: 2, t: 10, dir: 255 }, { h: 2, t: 10, dir: 255 }], pb);
+  assert.ok(Math.abs(both - a * Math.SQRT2) < 1e-9);
+});
+
+test('missing data is ignored, not NaN', () => {
+  assert.equal(estimateSurf([{ h: null, t: 10, dir: 255 }], pb), 0);
+  assert.equal(heightRange(null).label, '—');
+});
+
+test('heightRange buckets', () => {
+  assert.equal(heightRange(0.4).label, 'Flat');
+  assert.equal(heightRange(3).label, '2–3');
+  assert.equal(heightRange(5).label, '4–6');
+});
+
+test('wind relative to a west-facing beach', () => {
+  assert.equal(windType(75, 8, 255), 'offshore');  // ENE blows from land
+  assert.equal(windType(260, 12, 255), 'onshore'); // W blows from sea
+  assert.equal(windType(180, 10, 255), 'cross');
+  assert.equal(windType(260, 3, 255), 'glassy');
+});
+
+test('rating: wind changes the call', () => {
+  assert.ok(rate(3, 'offshore', 8) > rate(3, 'onshore', 15));
+  assert.equal(rate(0.3, 'glassy', 2), 0);
+});
+
+test('tideState finds the next event', () => {
+  const t = h => new Date(2026, 11, 17, h);
+  const ev = [{ t: t(4), v: 5, type: 'H' }, { t: t(11), v: 0.2, type: 'L' }, { t: t(17), v: 4, type: 'H' }];
+  const s = tideState(ev, t(12));
+  assert.equal(s.next.type, 'H');
+  assert.equal(s.rising, true);
+});
+
+test('parseLocal treats NOAA and Open-Meteo times as local', () => {
+  const d = parseLocal('2026-12-17 04:12');
+  assert.equal(d.getHours(), 4);
+  assert.equal(d.getMinutes(), 12);
+  assert.equal(parseLocal('2026-12-17T15:00').getHours(), 15);
+});

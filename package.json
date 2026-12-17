@@ -1,0 +1,11 @@
+{
+  "name": "sd-surf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Quick-glance San Diego surf dashboard (static PWA)",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "npx --yes http-server -p 8080 -c-1 ."
+  }
+}

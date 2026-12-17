@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SD Surf</title>
+<meta name="description" content="Quick-glance San Diego surf: swell, wind, tide and water temp for six spots.">
+<meta name="theme-color" content="#0a3d47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SD Surf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <h1>SD Surf</h1>
+    <button id="refresh" class="refresh" type="button" aria-label="Refresh data">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <p id="status" class="status">Loading conditions…</p>
+
+  <section class="tide" aria-label="Tide">
+    <div class="tide-head">
+      <div>
+        <p class="label">Tide · La Jolla</p>
+        <p id="tide-now" class="tide-now">—</p>
+      </div>
+      <ul id="tide-list" class="tide-list"></ul>
+    </div>
+    <svg id="tide-chart" class="tide-chart" role="img" aria-label="Tide curve for today"></svg>
+  </section>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main id="spots" class="spots" aria-live="polite"></main>
+
+<footer class="foot">
+  <p>Heights are estimated faces from offshore swell models, not reports. Data: Open-Meteo (swell, wind), NOAA CO-OPS (tides).</p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
