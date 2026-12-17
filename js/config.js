@@ -54,7 +54,7 @@ export const BUOYS = {
 };
 
 // Set after deploying the backend (Bicep output "buoyApiUrl"). Empty = buoys off.
-export const BUOY_API = '';
+export const BUOY_API = 'https://func-sdsurf-silq2g5clvwue.azurewebsites.net/api/buoys';
 export const BUOY_FRESH_MIN = 90;      // older readings aren't used for "now"
 export const BIAS_FADE_HOURS = 12;     // forecast correction fades to zero over this
 
