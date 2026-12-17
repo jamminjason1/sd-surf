@@ -83,7 +83,7 @@ az deployment group what-if -g rg-sdsurf -f infra/main.bicep   # dry run: review
 az deployment group create  -g rg-sdsurf -f infra/main.bicep --query properties.outputs
 
 cd backend
-func azure functionapp publish <functionAppName>          # from the outputs above
+func azure functionapp publish <functionAppName> --python   # name from the outputs above
 curl <buoyApiUrl>                                         # first call fetches inline (~5 s)
 ```
 
