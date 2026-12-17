@@ -1,7 +1,7 @@
 // Run with: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angleDiff, compass, exposure, estimateSurf, heightRange, windType, rate, tideState } from '../js/surf.js';
+import { angleDiff, compass, exposure, estimateSurf, heightRange, windType, rate, tideState, biasRatio, biasFactor } from '../js/surf.js';
 import { parseLocal } from '../js/api.js';
 
 const blacks = { faces: 265, boost: 1.3 };
@@ -78,4 +78,19 @@ test('parseLocal treats NOAA and Open-Meteo times as local', () => {
   assert.equal(d.getHours(), 4);
   assert.equal(d.getMinutes(), 12);
   assert.equal(parseLocal('2026-12-17T15:00').getHours(), 15);
+});
+
+test('biasRatio clamps and ignores tiny swell', () => {
+  assert.equal(biasRatio(3.6, 3), 1.2);
+  assert.equal(biasRatio(10, 2), 2);        // clamped
+  assert.equal(biasRatio(0.3, 2), null);    // too small to trust
+  assert.equal(biasRatio(null, 2), null);
+});
+
+test('biasFactor fades out over the fade window', () => {
+  assert.equal(biasFactor(1.2, 0), 1.2);
+  assert.ok(Math.abs(biasFactor(1.2, 6) - 1.1) < 1e-9);
+  assert.equal(biasFactor(1.2, 12), 1);
+  assert.equal(biasFactor(1.2, 30), 1);
+  assert.equal(biasFactor(null, 0), 1);
 });

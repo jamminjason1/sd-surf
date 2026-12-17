@@ -80,6 +80,36 @@ function drawTideChart(pts, start, end, now) {
 const arrow = dir => dir == null ? '' :
   `<svg class="arrow" viewBox="0 0 16 16" style="transform:rotate(${(dir + 180) % 360}deg)" aria-hidden="true"><path d="M8 1 L13 13 L8 10 L3 13 Z" fill="currentColor"/></svg>`;
 
+const ago = min => (min < 60 ? `${min} min ago` : `${Math.floor(min / 60)}h ${min % 60}m ago`);
+const pct = r => `${Math.round(Math.abs(r - 1) * 100)}%`;
+
+function buoyLine(b) {
+  if (!b) return '';
+  const sw = b.latest.swell;
+  return `<p class="buoyline"><span class="dot ${b.fresh ? 'live' : 'stale'}"></span>
+    ${esc(b.name)} buoy: ${sw.h.toFixed(1)} ft @ ${Math.round(sw.t ?? 0)}s ${compass(sw.dir)} · ${esc(ago(b.ageMin))}</p>`;
+}
+
+function buoyDetail(b) {
+  if (!b) return '';
+  const hist = [...b.history].reverse(); // oldest -> newest
+  const max = Math.max(2, ...hist.map(o => o.swell.h));
+  let verdict;
+  if (!b.fresh) verdict = 'Buoy reading is stale, so the forecast is model-only.';
+  else if (b.ratio == null) verdict = 'Swell too small to compare buoy and model.';
+  else if (Math.abs(b.ratio - 1) < 0.08) verdict = 'Model is on the money at the buoy.';
+  else verdict = `Model is running ${pct(b.ratio)} ${b.ratio > 1 ? 'low' : 'high'}, so the forecast is nudged ${b.ratio > 1 ? 'up' : 'down'} (fading out over 12h).`;
+  return `
+      <div>
+        <h2>Buoy vs model · ${esc(b.name)}</h2>
+        <p class="bvm"><span>Buoy</span> <b>${b.latest.swell.h.toFixed(1)} ft</b> <span>Model</span> <b>${b.modelSwell == null ? '—' : `${b.modelSwell.toFixed(1)} ft`}</b></p>
+        <p class="wk">${esc(verdict)}</p>
+        ${hist.length > 1 ? `<div class="hist" aria-label="Buoy swell height, last ${hist.length} readings">${hist.map(o =>
+          `<div title="${o.swell.h.toFixed(1)} ft" style="height:${Math.round((o.swell.h / max) * 100)}%"></div>`).join('')}</div>
+        <p class="wk">Swell height at the buoy, last ~${Math.round(hist.length / 2)}h</p>` : ''}
+      </div>`;
+}
+
 function spotCard(s, open) {
   const c = s.current;
   const r = c.rating;
@@ -101,13 +131,14 @@ function spotCard(s, open) {
       </div>
       <div class="row2">${ht}</div>
       <div class="facts">
-        <div><p>Swell</p><strong>${c.primary.h == null ? '—' : `${c.primary.h.toFixed(1)} ft · ${Math.round(c.primary.t)}s`}</strong>
+        <div><p>Swell${c.source === 'buoy-corrected' ? ' · buoy-adj' : ''}</p><strong>${c.primary.h == null ? '—' : `${c.primary.h.toFixed(1)} ft · ${Math.round(c.primary.t)}s`}</strong>
           <p class="wk">${c.primary.dir == null ? '' : `${compass(c.primary.dir)} ${Math.round(c.primary.dir)}°`}</p></div>
         <div><p>Wind</p><strong>${arrow(c.wind.dir)}${esc(wind)}</strong>
           <p class="wk ${esc(c.windKind)}">${c.windKind === 'unknown' ? '' : esc(c.windKind)}${c.wind.gust ? ` · g${Math.round(c.wind.gust)}` : ''}</p></div>
-        <div><p>Water</p><strong>${s.water == null ? '—' : `${Math.round(s.water)}°F`}</strong>
+        <div><p>Water${s.waterSource === 'buoy' ? ' · buoy' : ''}</p><strong>${s.water == null ? '—' : `${Math.round(s.water)}°F`}</strong>
           <p class="wk">${s.airTemp == null ? '' : `Air ${Math.round(s.airTemp)}°F`}</p></div>
       </div>
+      ${buoyLine(s.buoy)}
       <p class="more">Tap for 24h + 3-day outlook</p>
     </summary>
     <div class="detail">
@@ -130,8 +161,9 @@ function spotCard(s, open) {
             <p class="wk">${d.wind.speed == null ? '' : `${Math.round(d.wind.speed)} mph ${esc(d.windKind)}`}</p>
           </div>`).join('')}</div>
       </div>
+      ${buoyDetail(s.buoy)}
       <div class="swells">
-        <h2>Swell trains now</h2>
+        <h2>Swell trains now (${c.source})</h2>
         <p><span>Primary</span> ${esc(s.swellLabel(c.primary))}</p>
         <p><span>Secondary</span> ${esc(s.swellLabel(c.secondary))}</p>
       </div>

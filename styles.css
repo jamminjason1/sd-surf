@@ -75,6 +75,15 @@ h1 { font: 700 34px/1.05 var(--num); letter-spacing: .01em; }
 .wk { font-size: 13px; color: var(--muted); }
 .wk.offshore, .wk.glassy { color: var(--r5); font-weight: 600; }
 .wk.onshore { color: var(--r1); }
+.buoyline { font-size: 13px; color: var(--muted); margin-top: 10px; display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 4px; flex: none; background: var(--r0); }
+.dot.live { background: var(--r5); box-shadow: 0 0 0 3px color-mix(in srgb, var(--r5) 25%, transparent); }
+.bvm { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.bvm span { color: var(--muted); }
+.bvm b { font: 600 22px/1 var(--num); margin-right: 10px; }
+.hist { display: flex; gap: 3px; align-items: end; height: 36px; margin-top: 10px; }
+.hist div { flex: 1; background: var(--r5); opacity: .75; border-radius: 2px; min-height: 2px; }
+.hist div:last-child { opacity: 1; }
 .more { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .card[open] .more { display: none; }
 

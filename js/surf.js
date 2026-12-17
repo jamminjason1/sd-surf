@@ -90,3 +90,20 @@ export function tideState(events, now = new Date()) {
   const next = events.find(e => e.t > now) ?? null;
   return { next, rising: next ? next.type === 'H' : null };
 }
+
+// ---------- buoy vs model ----------
+
+// How much bigger (>1) or smaller (<1) the buoy reads than the model predicted
+// at the same place and time. Ignores tiny swells, where ratios are noise.
+export function biasRatio(buoyFt, modelFt) {
+  if (buoyFt == null || modelFt == null || buoyFt < 0.5 || modelFt < 0.5) return null;
+  return Math.min(2, Math.max(0.5, buoyFt / modelFt));
+}
+
+// Correction multiplier for a forecast hour: full strength now, fading linearly
+// to no correction after `fadeHours` (the model's own skill takes over).
+export function biasFactor(ratio, hoursAhead, fadeHours = 12) {
+  if (ratio == null) return 1;
+  const w = Math.max(0, 1 - Math.max(0, hoursAhead) / fadeHours);
+  return 1 + (ratio - 1) * w;
+}

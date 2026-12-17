@@ -1,2 +1,6 @@
 node_modules/
 .DS_Store
+backend/.venv/
+backend/local.settings.json
+__pycache__/
+.pytest_cache/

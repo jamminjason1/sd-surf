@@ -2,7 +2,7 @@
 // All three APIs are free, keyless and CORS-enabled, so the browser can call
 // them directly. No backend needed for Phase 1.
 
-import { SPOTS, TIDE_STATION, TIMEZONE, FORECAST_DAYS } from './config.js';
+import { SPOTS, TIDE_STATION, TIMEZONE, FORECAST_DAYS, BUOYS, BUOY_API } from './config.js';
 
 const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -37,20 +37,33 @@ const coords = key => ({
   latitude: SPOTS.map(s => s[key].lat).join(','),
   longitude: SPOTS.map(s => s[key].lon).join(','),
 });
+const BUOY_IDS = Object.keys(BUOYS);
 
 // Open-Meteo returns a single object for one location, an array for several.
 const asArray = x => (Array.isArray(x) ? x : [x]);
 
+// Spot points first, then one point per buoy (so we can compare model vs buoy).
 export async function fetchMarine() {
+  const pts = [...SPOTS.map(s => s.swell), ...BUOY_IDS.map(id => BUOYS[id])];
   const q = new URLSearchParams({
-    ...coords('swell'),
+    latitude: pts.map(p => p.lat).join(','),
+    longitude: pts.map(p => p.lon).join(','),
     hourly: MARINE_VARS.join(','),
     length_unit: 'imperial',
     cell_selection: 'sea',
     timezone: TIMEZONE,
     forecast_days: FORECAST_DAYS,
   });
-  return asArray(await getJSON(`${MARINE_URL}?${q}`, 'Swell forecast'));
+  const all = asArray(await getJSON(`${MARINE_URL}?${q}`, 'Swell forecast'));
+  const atBuoys = {};
+  BUOY_IDS.forEach((id, i) => { atBuoys[id] = all[SPOTS.length + i] ?? null; });
+  return { spots: all.slice(0, SPOTS.length), atBuoys };
+}
+
+// Our Azure Function: latest Scripps buoy readings, already parsed to JSON.
+export async function fetchBuoys() {
+  if (!BUOY_API) return null;
+  return getJSON(BUOY_API, 'Buoys', 20000); // allow for a serverless cold start
 }
 
 export async function fetchWind() {
@@ -97,13 +110,15 @@ export function parseLocal(s) {
 
 // Fetch everything in parallel. One failing source doesn't sink the others.
 export async function fetchAll() {
-  const [marine, wind, tides] = await Promise.allSettled([fetchMarine(), fetchWind(), fetchTides()]);
-  const errors = [marine, wind, tides].filter(r => r.status === 'rejected').map(r => r.reason.message);
+  const [marine, wind, tides, buoys] = await Promise.allSettled([fetchMarine(), fetchWind(), fetchTides(), fetchBuoys()]);
+  const errors = [marine, wind, tides, buoys].filter(r => r.status === 'rejected').map(r => r.reason.message);
   if (errors.length) console.warn('[sd-surf] partial data:', errors);
   return {
     fetchedAt: Date.now(),
     spotIds: SPOTS.map(s => s.id), // cache is only valid for this exact spot list
-    marine: marine.value ?? null,
+    marine: marine.value?.spots ?? null,
+    marineAtBuoys: marine.value?.atBuoys ?? null,
+    buoys: buoys.value ?? null,
     wind: wind.value ?? null,
     tides: tides.value ? { events: tides.value.events.map(e => ({ ...e, t: +e.t })), curve: tides.value.curve.map(e => ({ ...e, t: +e.t })) } : null,
     errors,
