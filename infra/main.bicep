@@ -31,6 +31,7 @@ param allowedOrigin string = 'https://jamminjason1.github.io'
 param pythonVersion string = '3.11'
 
 @description('Short project name used in resource names.')
+@minLength(3)
 @maxLength(8)
 param project string = 'sdsurf'
 
