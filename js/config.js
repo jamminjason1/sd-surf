@@ -15,6 +15,12 @@ export const SPOTS = [
   { id: 'oceanside', buoy: '46224', name: 'Oceanside Pier', area: 'North County',
     beach: { lat: 33.1934, lon: -117.3866 }, swell: { lat: 33.18, lon: -117.43 },
     faces: 245, boost: 1.0 },
+  { id: 'warmwater', buoy: '46224', name: 'Warm Water Jetty', area: 'Carlsbad',
+    beach: { lat: 33.1385, lon: -117.3400 }, swell: { lat: 33.14, lon: -117.38 },
+    faces: 255, boost: 1.0 }, // jetty at the Agua Hedionda outlet; sand peaks both sides
+  { id: 'terramar', buoy: '46224', name: 'Terramar', area: 'Carlsbad',
+    beach: { lat: 33.1262, lon: -117.3325 }, swell: { lat: 33.12, lon: -117.37 },
+    faces: 245, boost: 1.0 }, // reef/point at Cerezo Dr
   { id: 'cardiff', buoy: '46225', name: 'Cardiff Reef', area: 'North County',
     beach: { lat: 33.0146, lon: -117.2826 }, swell: { lat: 33.01, lon: -117.33 },
     faces: 250, boost: 1.0 },
