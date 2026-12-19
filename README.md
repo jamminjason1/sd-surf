@@ -28,7 +28,7 @@ All three APIs are free, need no key, and allow browser (CORS) requests, so the 
 
 Open-Meteo gives open-ocean swell a few km offshore. To turn that into a rough breaking-wave (face) height at a beach:
 
-1. **Exposure.** Swell arriving within 45° of the direction the beach faces counts fully, fades out by 90°, and is blocked beyond that.
+1. **Exposure.** Swell arriving within 45° of the direction the beach faces counts fully, fades out by 90°, and is blocked beyond that. Spots in a headland's shadow set an explicit `window` instead. Tourmaline is open 185–265° and loses most W–NW swell to Point La Jolla.
 2. **Period factor.** Longer-period swell stands up taller (8s ≈ 1.0×, 14s ≈ 1.3×, 18s+ ≈ 1.5×).
 3. **Spot boost.** Black's sits on a submarine canyon, so it gets 1.3×.
 4. Primary and secondary swells combine by energy (root-sum-square).

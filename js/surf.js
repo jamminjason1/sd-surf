@@ -15,8 +15,19 @@ export function angleDiff(a, b) {
 }
 
 // How much of a swell reaches the spot, given where it comes from.
-// Head-on (within 45°) = full; fading to a sliver at 90°; blocked beyond.
-export function exposure(swellDir, faces) {
+// Default: head-on (within 45° of `faces`) = full, fading to a sliver at 90°, blocked beyond.
+// Spots shadowed by headlands set `window: [from, to]` (clockwise, degrees): full inside,
+// fading to almost nothing `taper` degrees outside it. That captures asymmetric blocking,
+// e.g. Point La Jolla shadowing W–NW swell at Tourmaline.
+export function exposure(swellDir, faces, window = null, taper = 30) {
+  if (window) {
+    const [from, to] = window;
+    const span = ((to - from) % 360 + 360) % 360;
+    const into = ((swellDir - from) % 360 + 360) % 360;
+    if (into <= span) return 1;
+    const outside = Math.min(angleDiff(swellDir, from), angleDiff(swellDir, to));
+    return outside >= taper ? 0.05 : 1 - (outside / taper) * 0.95;
+  }
   const d = angleDiff(swellDir, faces);
   if (d <= 45) return 1;
   if (d <= 90) return 1 - ((d - 45) / 45) * 0.85;
@@ -37,7 +48,7 @@ export function estimateSurf(trains, spot) {
   let energy = 0;
   for (const s of trains) {
     if (!s || s.h == null || s.dir == null) continue;
-    const ft = s.h * periodFactor(s.t) * exposure(s.dir, spot.faces) * (spot.boost ?? 1);
+    const ft = s.h * periodFactor(s.t) * exposure(s.dir, spot.faces, spot.window) * (spot.boost ?? 1);
     energy += ft * ft;
   }
   return Math.sqrt(energy);

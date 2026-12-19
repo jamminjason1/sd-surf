@@ -94,3 +94,22 @@ test('biasFactor fades out over the fade window', () => {
   assert.equal(biasFactor(1.2, 30), 1);
   assert.equal(biasFactor(null, 0), 1);
 });
+
+test('swell window shadows NW swell at Tourmaline but keeps south swell', () => {
+  const win = [185, 265];
+  assert.equal(exposure(210, 240, win), 1);          // SSW: wide open
+  assert.equal(exposure(265, 240, win), 1);          // edge of window
+  assert.ok(exposure(282, 240, win) < 0.5);          // WNW: mostly blocked
+  assert.ok(exposure(282, 240, win) > 0.3);          //   ...but not zero
+  assert.equal(exposure(300, 240, win), 0.05);       // NW: shadowed
+  assert.ok(exposure(175, 240, win) > 0.6);          // S just outside: tapers gently
+});
+
+test('Tourmaline on a WNW day reads well under the open-coast number', () => {
+  const tourmaline = { faces: 240, boost: 0.85, window: [185, 265] };
+  const trains = [{ h: 5.25, t: 13.3, dir: 282 }, { h: 2.62, t: 9.9, dir: 292.5 }];
+  const shadowed = estimateSurf(trains, tourmaline);
+  const open = estimateSurf(trains, { faces: 240, boost: 0.85 });
+  assert.ok(shadowed < open * 0.6);
+  assert.equal(heightRange(shadowed).label, '2–3');
+});

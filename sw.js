@@ -2,7 +2,7 @@
 // App shell = cache-first (bump VERSION when you deploy changes).
 // API calls are NOT cached here; the app keeps its last data in localStorage.
 
-const VERSION = 'sd-surf-v5';
+const VERSION = 'sd-surf-v6';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/main.js', 'js/api.js', 'js/model.js', 'js/surf.js', 'js/config.js',

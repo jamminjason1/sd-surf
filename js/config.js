@@ -5,6 +5,8 @@
 //         (wave-model cells on land return nulls).
 // faces:  compass bearing the beach looks out toward (degrees). A swell
 //         arriving FROM this bearing hits the spot head-on.
+// window: optional [from, to] swell window for spots shadowed by headlands
+//         (overrides the symmetric cone around `faces`).
 // boost:  local multiplier for spots that focus swell (Blacks sits on a
 //         submarine canyon) or shrink it (sheltered spots). 1 = neutral.
 // buoy:   NDBC id of the reference buoy (see BUOYS below).
@@ -29,7 +31,9 @@ export const SPOTS = [
     faces: 265, boost: 1.3 },
   { id: 'tourmaline', buoy: '46225', name: "Tourmaline (Old Man's)", area: 'Pacific Beach',
     beach: { lat: 32.8053, lon: -117.2622 }, swell: { lat: 32.80, lon: -117.30 },
-    faces: 240, boost: 0.85, // tucked under PB Point: softer, longboard-friendly
+    faces: 240, boost: 0.85, // reef break, softer and longboard-friendly
+    // Point La Jolla shadows W–NW swell here; open to S–WSW. Full 185–265°, gone by ~295°.
+    window: [185, 265],
     cam: 'https://hdontap.com/stream/186699/pacific-beach-live-surf-webcam/',
     camLabel: 'Pacific Terrace cam (just south)' },
   { id: 'crystal', buoy: '46225', name: 'Crystal Pier', area: 'Pacific Beach',
