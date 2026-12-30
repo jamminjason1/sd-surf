@@ -135,7 +135,7 @@ function spotCard(s, open) {
         <div><p>Swell${c.source === 'buoy-corrected' ? ' · buoy-adj' : ''}</p><strong>${c.primary.h == null ? '—' : `${c.primary.h.toFixed(1)} ft · ${Math.round(c.primary.t)}s`}</strong>
           <p class="wk">${c.primary.dir == null ? '' : `${compass(c.primary.dir)} ${Math.round(c.primary.dir)}°`}</p></div>
         <div><p>Wind</p><strong>${arrow(c.wind.dir)}${esc(wind)}</strong>
-          <p class="wk ${esc(c.windKind)}">${c.windKind === 'unknown' ? '' : esc(c.windKind)}${c.wind.gust ? ` · g${Math.round(c.wind.gust)}` : ''}</p></div>
+          <p class="wk ${esc(c.windKind)}">${c.windKind === 'unknown' ? '' : esc(c.windKind)}${c.wind.gust ? ` · g${Math.round(c.wind.gust)}` : ''}${c.chop >= 0.6 && c.windKind !== 'offshore' && c.windKind !== 'glassy' ? ' · choppy' : ''}</p></div>
         <div><p>Water${s.waterSource === 'buoy' ? ' · buoy' : ''}</p><strong>${s.water == null ? '—' : `${Math.round(s.water)}°F`}</strong>
           <p class="wk">${s.airTemp == null ? '' : `Air ${Math.round(s.airTemp)}°F`}</p></div>
       </div>

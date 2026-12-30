@@ -33,7 +33,12 @@ Open-Meteo gives open-ocean swell a few km offshore. To turn that into a rough b
 3. **Spot boost.** Black's sits on a submarine canyon, so it gets 1.3×.
 4. Primary and secondary swells combine by energy (root-sum-square).
 
-**Rating** = a size score adjusted by wind: offshore or glassy bumps it up, onshore knocks it down. These are heuristics, and tuning them against what you actually see in the water is the fun part.
+**Rating** = a size score (capped, because bigger isn't better past overhead), adjusted by:
+- **Wind** by direction and *effective* speed, which weights gusts in (`max(avg, 0.7 × gust)`). Glassy or light offshore adds a step; onshore or cross takes off 1 to 4 steps as it builds; howling offshore costs one.
+- **Chop**: wind-wave height ÷ swell height, from the buoy when fresh, otherwise the model. At 0.6× or more, the surf is lumpy and takes another hit.
+- **Cap**: onshore or cross wind at 10 mph or more can't rate above Poor–fair, however big the swell.
+
+These are heuristics, and tuning them against what you see in the water is the fun part. Real-world cases are locked in as tests in `tests/surf.test.js`.
 
 ## Run locally
 

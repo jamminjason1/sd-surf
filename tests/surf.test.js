@@ -1,7 +1,7 @@
 // Run with: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angleDiff, compass, exposure, estimateSurf, heightRange, windType, rate, tideState, biasRatio, biasFactor } from '../js/surf.js';
+import { angleDiff, compass, exposure, estimateSurf, heightRange, windType, rate, tideState, biasRatio, biasFactor, RATINGS } from '../js/surf.js';
 import { parseLocal } from '../js/api.js';
 
 const blacks = { faces: 265, boost: 1.3 };
@@ -64,6 +64,24 @@ test('wind relative to a west-facing beach', () => {
 test('rating: wind changes the call', () => {
   assert.ok(rate(3, 'offshore', 8) > rate(3, 'onshore', 15));
   assert.equal(rate(0.3, 'glassy', 2), 0);
+});
+
+const R = i => RATINGS[i];
+test('rating: overhead swell + onshore wind is not good (2026-12-30 Crystal Pier)', () => {
+  assert.equal(R(rate(7, 'onshore', 12, 18)), 'Poor–fair');
+  assert.equal(R(rate(7, 'onshore', 7, 9, 0.9)), 'Poor–fair');   // light onshore, but wind chop as big as the swell
+  assert.equal(R(rate(7, 'cross', 14, 20)), 'Poor–fair');
+  assert.equal(R(rate(7, 'onshore', 20, 28)), 'Poor');
+});
+
+test('rating: clean conditions still score well', () => {
+  assert.equal(R(rate(7, 'offshore', 8, 12)), 'Good');
+  assert.equal(R(rate(3, 'glassy', 2, 4)), 'Fair–good');
+  assert.equal(R(rate(5, 'offshore', 30, 40)), 'Fair');          // howling offshore: clean but hard to get in
+});
+
+test('gusts count toward effective wind', () => {
+  assert.ok(rate(5, 'cross', 7, 22) < rate(5, 'cross', 7, 8));
 });
 
 test('tideState finds the next event', () => {

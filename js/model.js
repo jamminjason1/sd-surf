@@ -52,10 +52,12 @@ function slot(spot, m, w, i, factor = 1) {
   const ft = primary.h != null ? estimateSurf([primary, secondary], spot) : null;
   const wind = { speed: W.wind_speed_10m?.[i] ?? null, gust: W.wind_gusts_10m?.[i] ?? null, dir: W.wind_direction_10m?.[i] ?? null };
   const kind = windType(wind.dir, wind.speed, spot.faces);
+  const ww = H.wind_wave_height?.[i], sw = H.swell_wave_height?.[i];
+  const chop = ww != null && sw > 0.3 ? ww / sw : null;
   return {
     time: H.time?.[i] ?? W.time?.[i],
-    ft, range: heightRange(ft), primary, secondary, wind, windKind: kind,
-    rating: rate(ft, kind, wind.speed), source: 'model',
+    ft, range: heightRange(ft), primary, secondary, wind, windKind: kind, chop,
+    rating: rate(ft, kind, wind.speed, wind.gust, chop), source: 'model',
   };
 }
 
@@ -78,7 +80,10 @@ export function buildSpots(data, now = new Date()) {
       current.wind = { speed: w.current.wind_speed_10m, gust: w.current.wind_gusts_10m, dir: w.current.wind_direction_10m };
       current.windKind = windType(current.wind.dir, current.wind.speed, spot.faces);
     }
-    current.rating = rate(current.ft, current.windKind, current.wind.speed);
+    // Measured chop beats modelled chop for right now.
+    const bl = buoy?.fresh ? buoy.latest : null;
+    if (bl?.windWave?.h != null && bl.swell.h > 0.3) current.chop = bl.windWave.h / bl.swell.h;
+    current.rating = rate(current.ft, current.windKind, current.wind.speed, current.wind.gust, current.chop);
 
     // Next 24h at 3-hour steps for the detail strip (bias-corrected).
     const next = [];

@@ -77,22 +77,41 @@ export function windType(windDir, speed, faces) {
 
 export const RATINGS = ['Flat', 'Poor', 'Poor–fair', 'Fair', 'Fair–good', 'Good', 'Epic'];
 
-// 0..6 index into RATINGS. Size sets the ceiling, wind pulls it down (or up).
-export function rate(ft, windKind, speed) {
-  if (ft == null) return null;
-  let score;
-  if (ft < 0.75) return 0;
-  else if (ft < 1.5) score = 1;
-  else if (ft < 2.5) score = 2;
-  else if (ft < 4) score = 3;
-  else if (ft < 6) score = 4;
-  else score = 4.5;
+// Wind penalty (or bonus) by direction and effective speed (mph).
+// Effective speed weights gusts in: a 9 mph average gusting 20 surfs like ~14.
+// Onshore/cross wind is what turns good swell choppy and dumpy, so it hits hard.
+function windAdjust(kind, eff) {
+  if (kind === 'glassy') return 1;
+  if (kind === 'offshore') return eff < 15 ? 1 : eff < 25 ? 0 : -1; // strong offshore: hard to paddle in, spray
+  const onshore = kind === 'onshore';
+  if (eff < 8) return onshore ? -1 : -0.5;
+  if (eff < 12) return onshore ? -2 : -1.5;
+  if (eff < 16) return onshore ? -2.5 : -2;
+  if (eff < 22) return onshore ? -3.5 : -3;
+  return onshore ? -4 : -3.5;
+}
 
-  const s = speed ?? 0;
-  if (windKind === 'glassy') score += 1;
-  else if (windKind === 'offshore') score += s < 15 ? 1 : 0;
-  else if (windKind === 'cross') score -= s < 12 ? 0.5 : 1.5;
-  else if (windKind === 'onshore') score -= s < 10 ? 1 : 2;
+export const effectiveWind = (speed, gust) =>
+  Math.max(speed ?? 0, gust != null ? gust * 0.7 : 0);
+
+// 0..6 index into RATINGS. Size sets the ceiling; wind and chop pull it down.
+//   chop = wind-wave height / swell height. Near or above 1, local wind sea is as big
+//   as the groundswell: lumpy, short-period, dumpy surf.
+export function rate(ft, windKind, speed, gust = null, chop = null) {
+  if (ft == null) return null;
+  if (ft < 0.75) return 0;
+  let score = ft < 1.5 ? 1 : ft < 2.5 ? 2 : ft < 4 ? 3 : ft < 8 ? 4 : 4.5;
+
+  const eff = effectiveWind(speed, gust);
+  score += windAdjust(windKind, eff);
+
+  if (chop != null && windKind !== 'offshore' && windKind !== 'glassy') {
+    if (chop >= 0.9) score -= 1;
+    else if (chop >= 0.6) score -= 0.5;
+  }
+
+  // Bumpy can't be "good": onshore or cross over ~10 mph caps the call at Poor–fair.
+  if ((windKind === 'onshore' || windKind === 'cross') && eff >= 10) score = Math.min(score, 2);
 
   return Math.max(1, Math.min(6, Math.round(score)));
 }
