@@ -49,8 +49,9 @@ test('missing data is ignored, not NaN', () => {
 
 test('heightRange buckets', () => {
   assert.equal(heightRange(0.4).label, 'Flat');
-  assert.equal(heightRange(3).label, '2–3');
+  assert.equal(heightRange(3).label, '3–4');
   assert.equal(heightRange(5).label, '4–6');
+  assert.equal(heightRange(2.1).label, '2–3');
 });
 
 test('wind relative to a west-facing beach', () => {
@@ -82,8 +83,9 @@ test('parseLocal treats NOAA and Open-Meteo times as local', () => {
 
 test('biasRatio clamps and ignores tiny swell', () => {
   assert.equal(biasRatio(3.6, 3), 1.2);
-  assert.equal(biasRatio(10, 2), 2);        // clamped
-  assert.equal(biasRatio(0.3, 2), null);    // too small to trust
+  assert.equal(biasRatio(10, 2), 1.5);      // clamped
+  assert.equal(biasRatio(2, 10), 0.67);     // clamped
+  assert.equal(biasRatio(0.8, 2), null);    // too small to trust
   assert.equal(biasRatio(null, 2), null);
 });
 
@@ -112,4 +114,11 @@ test('Tourmaline on a WNW day reads well under the open-coast number', () => {
   const open = estimateSurf(trains, { faces: 240, boost: 0.85 });
   assert.ok(shadowed < open * 0.6);
   assert.equal(heightRange(shadowed).label, '2–3');
+});
+
+// Real-world calibration cases: buoy readings + what the beach/Surfline showed.
+test('calibration 2026-12-29: Torrey Pines 7.6 ft Hs -> Crystal Pier 6–8 ft (Surfline 6–8)', () => {
+  const crystal = { faces: 255, boost: 1 };
+  const trains = [{ h: 6.56, t: 12.5, dir: 280 }, { h: 3.61, t: 9.9, dir: 270 }];
+  assert.equal(heightRange(estimateSurf(trains, crystal)).label, '6–8');
 });

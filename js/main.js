@@ -102,7 +102,8 @@ function buoyDetail(b) {
   return `
       <div>
         <h2>Buoy vs model · ${esc(b.name)}</h2>
-        <p class="bvm"><span>Buoy</span> <b>${b.latest.swell.h.toFixed(1)} ft</b> <span>Model</span> <b>${b.modelSwell == null ? '—' : `${b.modelSwell.toFixed(1)} ft`}</b></p>
+        <p class="bvm"><span>Buoy</span> <b>${b.buoyHs.toFixed(1)} ft</b> <span>Model</span> <b>${b.modelHs == null ? '—' : `${b.modelHs.toFixed(1)} ft`}</b></p>
+        <p class="wk">Total wave height (swell + wind waves) at the buoy</p>
         <p class="wk">${esc(verdict)}</p>
         ${hist.length > 1 ? `<div class="hist" aria-label="Buoy swell height, last ${hist.length} readings">${hist.map(o =>
           `<div title="${o.swell.h.toFixed(1)} ft" style="height:${Math.round((o.swell.h / max) * 100)}%"></div>`).join('')}</div>

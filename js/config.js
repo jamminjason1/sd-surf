@@ -43,7 +43,7 @@ export const SPOTS = [
     camLabel: 'Pacific Terrace cam (north of pier)',
     cam2: 'https://hdontap.com/stream/475932/mission-beach-and-crystal-pier-live-cam/',
     cam2Label: 'Mission Beach & Crystal Pier cam' },
-  { id: 'ob', buoy: '46232', name: 'Ocean Beach', area: 'Central',
+  { id: 'ob', buoy: '46225', name: 'Ocean Beach', area: 'Central',
     beach: { lat: 32.7495, lon: -117.2520 }, swell: { lat: 32.75, lon: -117.30 },
     faces: 265, boost: 1.0 },
   { id: 'ib', buoy: '46232', name: 'Imperial Beach', area: 'South Bay',

@@ -34,11 +34,13 @@ export function exposure(swellDir, faces, window = null, taper = 30) {
   return 0.05;
 }
 
-// Longer-period swell carries more energy and stands up taller on the reef.
-// 8s ≈ 1.0x, 14s ≈ 1.3x, 18s+ ≈ 1.5x.
+// Longer-period swell carries more energy and stands up taller on the reef;
+// short-period wind swell breaks smaller than its offshore height suggests.
+// Calibrated against Surfline + buoy (2026-12-29: 7.6 ft Hs at Torrey Pines -> Crystal Pier 6-8 ft).
+// 8s ≈ 0.7x, 10s ≈ 0.8x, 12.5s ≈ 0.93x, 16s ≈ 1.1x, 19s+ ≈ 1.25x.
 export function periodFactor(period) {
-  if (!period) return 1;
-  return Math.min(1.5, Math.max(0.8, 0.6 + period * 0.05));
+  if (!period) return 0.8;
+  return Math.min(1.25, Math.max(0.6, 0.3 + period * 0.05));
 }
 
 // Rough breaking-wave (face) height in feet from up to two swell trains.
@@ -54,11 +56,11 @@ export function estimateSurf(trains, spot) {
   return Math.sqrt(energy);
 }
 
-// "2–3 ft" style range shown to the user.
+// "2–3 ft" style range shown to the user (about ±15%, like a surf report).
 export function heightRange(ft) {
   if (ft == null || Number.isNaN(ft)) return { lo: null, hi: null, label: '—' };
   if (ft < 0.75) return { lo: 0, hi: 1, label: 'Flat' };
-  const lo = Math.max(1, Math.floor(ft * 0.85));
+  const lo = Math.max(1, Math.round(ft * 0.85));
   const hi = Math.max(lo + 1, Math.round(ft * 1.15));
   return { lo, hi, label: `${lo}–${hi}` };
 }
@@ -104,11 +106,13 @@ export function tideState(events, now = new Date()) {
 
 // ---------- buoy vs model ----------
 
-// How much bigger (>1) or smaller (<1) the buoy reads than the model predicted
-// at the same place and time. Ignores tiny swells, where ratios are noise.
+// How much bigger (>1) or smaller (<1) the buoy reads than the model predicted at the
+// same place and time. Compare TOTAL significant wave height (Hs): buoy and model define
+// "swell" vs "wind wave" differently, so comparing those partitions gives false ratios.
+// Ignores tiny seas (ratios are noise) and caps the nudge at ±50%.
 export function biasRatio(buoyFt, modelFt) {
-  if (buoyFt == null || modelFt == null || buoyFt < 0.5 || modelFt < 0.5) return null;
-  return Math.min(2, Math.max(0.5, buoyFt / modelFt));
+  if (buoyFt == null || modelFt == null || buoyFt < 1 || modelFt < 1) return null;
+  return Math.min(1.5, Math.max(0.67, buoyFt / modelFt));
 }
 
 // Correction multiplier for a forecast hour: full strength now, fading linearly

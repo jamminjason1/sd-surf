@@ -24,20 +24,22 @@ export function hourIndex(times, now = new Date()) {
 export function buoyInfo(id, data, now = new Date()) {
   const b = data.buoys?.buoys?.[id];
   const latest = b?.latest;
-  if (!latest?.swell || latest.swell.h == null) return null;
+  if (!latest?.swell || latest.swell.h == null || latest.waveHeightFt == null) return null;
 
   const obsTime = new Date(latest.time);
   const ageMin = Math.round((now - obsTime) / 60000);
   const m = data.marineAtBuoys?.[id];
   const times = m?.hourly?.time ?? [];
-  const modelSwell = times.length ? m.hourly.swell_wave_height?.[hourIndex(times, obsTime)] : null;
+  // Total Hs at the buoy: the like-for-like comparison (see biasRatio).
+  const modelHs = times.length ? m.hourly.wave_height?.[hourIndex(times, obsTime)] : null;
   const fresh = ageMin <= BUOY_FRESH_MIN;
   const water = b.water && (now - new Date(b.water.time)) < 3 * 3600_000 ? b.water.waterTempF : null;
 
   return {
     id, name: b.name ?? BUOYS[id]?.name ?? id, latest, ageMin, fresh, water,
-    modelSwell: modelSwell ?? null,
-    ratio: fresh ? biasRatio(latest.swell.h, modelSwell) : null,
+    buoyHs: latest.waveHeightFt,
+    modelHs: modelHs ?? null,
+    ratio: fresh ? biasRatio(latest.waveHeightFt, modelHs) : null,
     history: (b.history ?? []).filter(o => o.swell?.h != null),
   };
 }
